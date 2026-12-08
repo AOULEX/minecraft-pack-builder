@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استودیوی ساخت ریدورس‌پک ماینکرفت | Minecraft Resource Pack Creator</title>
+    
+    <!-- فونت وزیرمتن برای ظاهر بسیار تمیز و فارسی استاندارد -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- استایل‌های برنامه -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- لود کتابخانه‌های Three.js و JSZip (ابتدا محلی و در صورت نبود از CDN) -->
+    <script src="lib/three.min.js"></script>
+    <script>
+        if (typeof THREE === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+        }
+    </script>
+    <script src="lib/jszip.min.js"></script>
+    <script>
+        if (typeof JSZip === 'undefined') {
+            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>');
+        }
+    </script>
+</head>
+<body>
+
+    <!-- ========================================================
+         هدر برنامه
+         ======================================================== -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand-wrapper">
+                <div class="brand-logo-icon">⛏️</div>
+                <div>
+                    <h1 class="brand-title">سازنده ریدورس‌پک ماینکرفت</h1>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                        طراحی بافت‌ها، تبدیل عکس دلخواه به بلاک، خروجی آماده زیپ
+                    </div>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div id="total-modified-badge" class="stat-badge">
+                    <span>⚡ ۰ تغییر یافته</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================
+         نوار مراحل گام‌به‌گام (Stepper Wizard)
+         ======================================================== -->
+    <nav class="wizard-nav-section">
+        <div class="wizard-nav-container">
+            <button class="wizard-step-btn active" data-step="1">
+                <div class="step-num-bubble">۱</div>
+                <span>مشخصات و لوگو</span>
+            </button>
+            <button class="wizard-step-btn" data-step="2">
+                <div class="step-num-bubble">۲</div>
+                <span>انتخاب بلاک‌ها</span>
+            </button>
+            <button class="wizard-step-btn" data-step="3">
+                <div class="step-num-bubble">۳</div>
+                <span>استودیو طراحی و عکس</span>
+            </button>
+            <button class="wizard-step-btn" data-step="4">
+                <div class="step-num-bubble">۴</div>
+                <span>پیش‌نمایش و خروجی ZIP</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================================
+         محتوای اصلی برنامه
+         ======================================================== -->
+    <main class="main-content">
+
+        <!-- ====================================================
+             مرحله ۱: هویت ریدورس‌پک، نام، توضیحات، نسخه و لوگو
+             ==================================================== -->
+        <section class="wizard-pane active" data-step="1">
+            <div class="step-header">
+                <h2 class="step-title">🏷️ مشخصات و لوگوی ریدورس‌پک</h2>
+                <p class="step-subtitle">اطلاعات اولیه ریدورس‌پک و لوگوی آن را تنظیم کنید تا دقیقاً مطابق استاندارد ماینکرفت ساخته شود.</p>
+            </div>
+
+            <div class="pack-identity-grid">
+                <!-- فرم تنظیمات -->
+                <div class="identity-card">
+                    <div class="form-group">
+                        <label class="form-label" for="input-pack-name">نام ریدورس‌پک (Pack Name):</label>
+                        <input type="text" id="input-pack-name" class="form-control" placeholder="مثال: Ultra Realistic Pack" />
+                        <span class="form-hint">نامی که در منوی Resource Packs بازی نمایش داده می‌شود.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="input-pack-desc">توضیحات پک (Description):</label>
+                        <textarea id="input-pack-desc" class="form-control" rows="2" placeholder="توضیحات کوتاه درباره ویژگی‌های پک شما..."></textarea>
+                        <span class="form-hint">این متن در فایل pack.mcmeta و زیر نام پک در بازی قرار می‌گیرد.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="select-pack-version">نسخه ماینکرفت هدف (Game Version):</label>
+                        <select id="select-pack-version" class="form-control">
+                            <!-- به صورت پویا با جاوااسکریپت پر می‌شود -->
+                        </select>
+                        <span class="form-hint">شماره pack_format به صورت خودکار بر اساس نسخه انتخابی ست می‌شود.</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">لوگوی اختصاصی ریدورس‌پک (pack.png):</label>
+                        <div class="logo-upload-wrapper">
+                            <div class="logo-display-frame">
+                                <img id="pack-logo-preview" src="" alt="Pack Logo" />
+                            </div>
+                            <div>
+                                <label class="btn-secondary" style="cursor: pointer; display: inline-block; margin-bottom: 6px;">
+                                    📁 انتخاب عکس لوگو
+                                    <input type="file" id="input-pack-logo" accept="image/*" style="display: none;" />
+                                </label>
+                                <button type="button" id="btn-default-logo" class="btn-secondary" style="font-size: 0.85rem; padding: 0.5rem 1rem;">
+                                    🔄 ساخت لوگوی تصادفی
+                                </button>
+                                <span class="form-hint">عکس لوگو به صورت خودکار به فرمت استاندارد ۶۴×۶۴ تبدیل می‌شود.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- شبیه‌ساز واقعی منوی ماینکرفت -->
+                <div class="identity-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: #fff;">
+                            🎮 پیش‌نمایش در منوی اصلی ماینکرفت:
+                        </h3>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                            این پیش‌نمایش زنده نشان می‌دهد ریدورس‌پک شما در لیست Resource Packs بازی چگونه به چشم خواهد آمد:
+                        </p>
+
+                        <div class="mc-menu-simulator">
+                            <div class="mc-menu-title">Select Resource Packs</div>
+                            <div class="mc-pack-item-preview">
+                                <img id="mc-menu-pack-logo" src="" alt="Pack Icon" class="mc-pack-icon" />
+                                <div class="mc-pack-text-details">
+                                    <div id="mc-menu-pack-name" class="mc-pack-name-line">پک فوق‌العاده من</div>
+                                    <div id="mc-menu-pack-desc" class="mc-pack-desc-line">ساخته شده با ماینکرفت پک میکر 🎮</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 2rem; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 1rem; border-radius: var(--radius-md);">
+                        <div style="font-size: 0.85rem; color: var(--mc-emerald); font-weight: bold; margin-bottom: 4px;">
+                            💡 نکته مهم سازگاری:
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
+                            فرمت پک با توجه به نسخه انتخابی در فایل <code style="color:#fff;">pack.mcmeta</code> درج می‌شود تا بازی بدون اخطار عدم سازگاری آن را لود کند.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-footer-actions">
+                <div></div>
+                <button class="btn-primary btn-next-step">
+                    مرحله بعد: انتخاب و ویرایش بلاک‌ها ⬅️
+                </button>
+            </div>
+        </section>
+
+        <!-- ====================================================
+             مرحله ۲: کاتالوگ و مدیریت بلاک‌ها
+             ==================================================== -->
+        <section class="wizard-pane" data-step="2">
+            <div class="step-header">
+                <h2 class="step-title">🧱 انتخاب و مدیریت بلاک‌ها</h2>
+                <p class="step-subtitle">بلاک مورد نظرتان را انتخاب کنید تا بافت آن را طراحی کنید یا هر عکسی دارید مستقیماً روی آن بیندازید!</p>
+            </div>
+
+            <!-- نوار ابزار فیلتر و جستجو -->
+            <div class="blocks-filter-bar">
+                <div class="category-pills-list">
+                    <button class="block-filter-pill active" data-category="all">همه بلاک‌ها</button>
+                    <button class="block-filter-pill" data-category="natural">🌿 طبیعی و زمین</button>
+                    <button class="block-filter-pill" data-category="wood">🪵 چوب و مصالح</button>
+                    <button class="block-filter-pill" data-category="ores">💎 سنگ‌های معدنی</button>
+                    <button class="block-filter-pill" data-category="utility">⚙️ ابزار و کاربردی</button>
+                    <button class="block-filter-pill" data-category="nether_end">🌋 ندر و اِند</button>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; align-items: center;">
+                    <input type="text" id="input-search-blocks" class="form-control blocks-search-box" placeholder="🔍 جستجوی نام بلاک..." />
+                    <button id="btn-add-custom-block" class="btn-secondary" style="white-space: nowrap;">
+                        ➕ بافت سفارشی جدید
+                    </button>
+                </div>
+            </div>
+
+            <!-- شبکه نمایش بلاک‌ها -->
+            <div id="blocks-grid" class="blocks-grid-container">
+                <!-- بلاک‌ها به صورت پویا ساخته می‌شوند -->
+            </div>
+
+            <div class="step-footer-actions">
+                <button class="btn-secondary btn-prev-step">
+                    ➡️ مرحله قبل: مشخصات
+                </button>
+                <button class="btn-primary btn-next-step">
+                    مرحله بعد: استودیو طراحی و عکس ⬅️
+                </button>
+            </div>
+        </section>
+
+        <!-- ====================================================
+             مرحله ۳: استودیوی طراحی و انداختن عکس روی بلاک
+             ==================================================== -->
+        <section class="wizard-pane" data-step="3">
+            <div class="step-header">
+                <h2 class="step-title">🎨 استودیوی طراحی و عکس روی بلاک</h2>
+                <p class="step-subtitle">می‌توانید عکس دلخواهتان را آپلود کنید تا خودکار روی بلاک بیفتد، یا با ابزارهای پیکسلی خودتان طرح بزنید!</p>
+            </div>
+
+            <div class="studio-layout">
+                <!-- سایدبار چپ: نمایشگر ۳ بعدی بلاک و انتخاب وجه -->
+                <div class="studio-3d-sidebar">
+                    <div class="studio-block-header">
+                        <div id="studio-block-icon" class="studio-block-icon">🌱</div>
+                        <div>
+                            <div id="studio-block-name" style="font-weight: 800; font-size: 1.1rem; color: #fff;">بلاک چمن</div>
+                            <div id="studio-block-id" style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">grass_block</div>
+                        </div>
+                    </div>
+
+                    <!-- بوم سه‌بعدی Three.js -->
+                    <div class="studio-3d-canvas-wrap" id="block-3d-container">
+                        <div class="viewer-3d-controls">
+                            <button id="btn-toggle-3d-rotate" class="viewer-btn active" title="چرخش خودکار">🔄 چرخش</button>
+                            <button id="btn-reset-3d-view" class="viewer-btn" title="زاویه پیش‌فرض">👁️ زاویه اولیه</button>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-top: 6px;">
+                        💡 با کلیک و درگ ماوس می‌توانید مکعب را ۳۶۰ درجه بچرخانید و با اسکرول زوم کنید.
+                    </div>
+
+                    <!-- انتخاب وجه برای ویرایش -->
+                    <div class="face-selection-section">
+                        <label class="form-label" style="font-size: 0.85rem;">وجه مورد نظر برای اعمال بافت:</label>
+                        <div id="face-selector-container" style="display: flex; flex-wrap: wrap; gap: 4px;">
+                            <!-- دکمه‌های انتخاب وجه -->
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 1.25rem; display: flex; gap: 0.5rem;">
+                        <button id="btn-reset-block-texture" class="btn-secondary" style="width: 100%; font-size: 0.8rem; padding: 6px 10px;">
+                            🔄 بازگردانی به بافت اولیه
+                        </button>
+                    </div>
+                </div>
+
+                <!-- پنل اصلی استودیو: تب تبدیل عکس و تب نقاشی پیکسلی -->
+                <div class="studio-main-panel">
+                    <div class="studio-tabs-bar">
+                        <button class="studio-tab-btn active" data-tab="photo">
+                            📸 انداختن عکس روی بلاک
+                        </button>
+                        <button class="studio-tab-btn" data-tab="draw">
+                            ✏️ طراحی و نقاشی پیکسلی
+                        </button>
+                    </div>
+
+                    <!-- ==============================================
+                         تب ۱: تبدیل هوشمند عکس به بافت ماینکرفت
+                         ============================================== -->
+                    <div class="studio-tab-content active" data-tab="photo">
+                        <div class="photo-converter-grid">
+                            <!-- دراپ زون آپلود عکس -->
+                            <div>
+                                <label class="form-label">۱. عکس خود را اینجا بیندازید یا انتخاب کنید:</label>
+                                <div id="photo-drop-zone" class="photo-drop-zone">
+                                    <div id="drop-prompt">
+                                        <div class="drop-icon">🖼️</div>
+                                        <div style="font-weight: 700; font-size: 1rem; color: #fff; margin-bottom: 4px;">
+                                            عکس خود را اینجا رها کنید (Drag & Drop)
+                                        </div>
+                                        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px;">
+                                            یا برای انتخاب فایل کلیک کنید (PNG, JPG, WebP)
+                                        </div>
+                                        <span class="btn-secondary" style="font-size: 0.8rem; padding: 6px 14px;">
+                                            انتخاب فایل از کامپیوتر
+                                        </span>
+                                    </div>
+                                    <img id="drop-image-preview" src="" alt="Uploaded Preview" class="drop-image-preview hidden" />
+                                    <input type="file" id="photo-file-input" accept="image/*" style="display: none;" />
+                                </div>
+                                <div id="photo-filename" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; text-align: center;"></div>
+                            </div>
+
+                            <!-- تنظیمات الگوریتم و فیلترها -->
+                            <div class="converter-controls-card">
+                                <label class="form-label">۲. تنظیمات تبدیل و پیکسل‌سازی:</label>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <span>رزولوشن بافت ماینکرفت:</span>
+                                    </div>
+                                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                                        <label style="font-size: 0.85rem; cursor: pointer;">
+                                            <input type="radio" name="convert-res" value="16" checked /> ۱۶×۱۶ (استاندارد ماینکرفت)
+                                        </label>
+                                        <label style="font-size: 0.85rem; cursor: pointer;">
+                                            <input type="radio" name="convert-res" value="32" /> ۳۲×۳۲ (کیفیت HD)
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <span>سبک تبدیل پیکسل:</span>
+                                    </div>
+                                    <select id="select-pixel-method" class="form-control" style="padding: 6px 10px; font-size: 0.85rem;">
+                                        <option value="nearest">پیکسل‌سازی شارپ ماینکرفتی (Nearest-Neighbor)</option>
+                                        <option value="dither">دیترینگ رترو بازی‌های کلاسیک (Floyd-Steinberg)</option>
+                                        <option value="quantize">محدودسازی رنگ‌ها (Color Quantization)</option>
+                                        <option value="bilinear">نرم و روان (Bilinear Downsampling)</option>
+                                    </select>
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <span>روشنایی (Brightness):</span>
+                                        <span id="val-brightness">0%</span>
+                                    </div>
+                                    <input type="range" id="slider-brightness" class="styled-slider" min="-100" max="100" value="0" />
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <span>کنتراست (Contrast):</span>
+                                        <span id="val-contrast">0%</span>
+                                    </div>
+                                    <input type="range" id="slider-contrast" class="styled-slider" min="-100" max="100" value="0" />
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <span>اشباع رنگ (Saturation):</span>
+                                        <span id="val-saturation">0%</span>
+                                    </div>
+                                    <input type="range" id="slider-saturation" class="styled-slider" min="-100" max="100" value="0" />
+                                </div>
+
+                                <button id="btn-reset-filters" class="btn-secondary" style="font-size: 0.75rem; padding: 4px 10px; width: 100%;">
+                                    🔄 ریست فیلترها به صفر
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- نتیجه تبدیل و دکمه‌های اعمال -->
+                        <div class="converter-result-box">
+                            <div style="display: flex; align-items: center; gap: 1.25rem;">
+                                <canvas id="converter-preview-canvas" width="80" height="80" class="preview-texture-display"></canvas>
+                                <div>
+                                    <div style="font-weight: 700; color: #fff; margin-bottom: 2px;">پیش‌نمایش بافت تبدیل شده</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                                        این تصویر پیکسلی می‌تواند مستقیماً روی بلاک شما بنشیند.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 0.75rem;">
+                                <button id="btn-send-photo-to-editor" class="btn-secondary">
+                                    ✏️ انتقال به بوم برای دست‌کاری
+                                </button>
+                                <button id="btn-apply-photo-to-block" class="btn-primary">
+                                    🎯 اعمال عکس روی این بلاک!
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==============================================
+                         تب ۲: استودیوی طراحی و نقاشی پیکسلی
+                         ============================================== -->
+                    <div class="studio-tab-content" data-tab="draw">
+                        <div class="pixel-editor-container">
+                            <!-- بوم نقاشی پیکسلی -->
+                            <div class="pixel-canvas-wrapper">
+                                <canvas id="pixel-canvas" width="16" height="16"></canvas>
+                                <canvas id="pixel-grid-canvas"></canvas>
+                            </div>
+
+                            <!-- جعبه ابزارها -->
+                            <div class="editor-tools-sidebar">
+                                <!-- ابزارهای ترسیم -->
+                                <div>
+                                    <label class="form-label" style="font-size: 0.85rem;">ابزارهای نقاشی:</label>
+                                    <div class="tools-button-grid">
+                                        <button class="tool-btn active" id="tool-pencil" data-tool="pencil" title="مداد (B)">
+                                            ✏️ <span>مداد</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-eraser" data-tool="eraser" title="پاک‌کن (E)">
+                                            🧹 <span>پاک‌کن</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-bucket" data-tool="bucket" title="سطل رنگ (G)">
+                                            🪣 <span>پر کردن</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-picker" data-tool="picker" title="قطره‌چکان (I)">
+                                            🧪 <span>انتخاب رنگ</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-shade-light" data-tool="shade_light" title="سایه روشن">
+                                            ☀️ <span>روشن‌تر</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-shade-dark" data-tool="shade_dark" title="سایه تیره">
+                                            🌙 <span>تیره‌تر</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-line" data-tool="line" title="خط مستقیم">
+                                            📏 <span>خط</span>
+                                        </button>
+                                        <button class="tool-btn" id="tool-rect" data-tool="rect" title="مستطیل">
+                                            🔲 <span>مستطیل</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- ابزارهای کمکی (Undo, Redo, Grid, Flip) -->
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    <button id="btn-undo" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" title="Undo (Ctrl+Z)">
+                                        ↩️ بازگشت
+                                    </button>
+                                    <button id="btn-redo" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" title="Redo (Ctrl+Y)">
+                                        ↪️ جلو
+                                    </button>
+                                    <button id="btn-toggle-grid" class="btn-secondary active" style="padding: 6px 12px; font-size: 0.85rem;" title="شبکه گرید">
+                                        ▦ گرید
+                                    </button>
+                                    <button id="btn-flip-h" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" title="آینه افقی">
+                                        ↔️ آینه
+                                    </button>
+                                    <button id="btn-flip-v" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" title="آینه عمودی">
+                                        ↕️ وارونه
+                                    </button>
+                                    <button id="btn-clear-canvas" class="btn-secondary" style="padding: 6px 12px; font-size: 0.85rem; color: #ef4444;" title="پاک کردن">
+                                        🗑️ پاکسازی
+                                    </button>
+                                </div>
+
+                                <!-- انتخاب رنگ و پالت ماینکرفت -->
+                                <div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                        <label class="form-label" style="font-size: 0.85rem; margin: 0;">پالت رنگ ماینکرفت:</label>
+                                        <div style="display: flex; align-items: center; gap: 6px;">
+                                            <span id="color-hex-display" style="font-family: monospace; font-size: 0.8rem; color: var(--text-secondary);">#10B981</span>
+                                            <input type="color" id="pixel-color-picker" value="#10b981" style="width: 28px; height: 28px; border: none; cursor: pointer; border-radius: 4px; background: transparent;" />
+                                        </div>
+                                    </div>
+                                    <div id="palette-swatches-grid" class="palette-swatches-grid">
+                                        <!-- پالت رنگ‌ها -->
+                                    </div>
+
+                                    <div style="margin-top: 0.75rem;">
+                                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">رنگ‌های اخیر:</div>
+                                        <div id="recent-colors-bar" style="display: flex; gap: 4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-footer-actions">
+                <button class="btn-secondary btn-prev-step">
+                    ➡️ مرحله قبل: کاتالوگ بلاک‌ها
+                </button>
+                <button class="btn-primary btn-next-step">
+                    مرحله بعد: پیش‌نمایش نهایی و خروجی ZIP ⬅️
+                </button>
+            </div>
+        </section>
+
+        <!-- ====================================================
+             مرحله ۴: پیش‌نمایش نهایی، راهنمای نصب و خروجی ZIP
+             ==================================================== -->
+        <section class="wizard-pane" data-step="4">
+            <div class="step-header">
+                <h2 class="step-title">📦 پیش‌نمایش نهایی و دانلود ریدورس‌پک</h2>
+                <p class="step-subtitle">همه چیز آماده است! می‌توانید ریدورس‌پک کامل خود را با یک کلیک به صورت فایل ZIP استاندارد دانلود کنید.</p>
+            </div>
+
+            <div class="export-dashboard">
+                <!-- کارت مشخصات خروجی -->
+                <div class="export-card">
+                    <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 1.25rem;">
+                        📋 مشخصات بسته خروجی:
+                    </h3>
+
+                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; background: var(--bg-input); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                        <img id="summary-pack-logo" src="" alt="Pack Logo" style="width: 64px; height: 64px; border-radius: 4px; image-rendering: pixelated; border: 1px solid #444;" />
+                        <div>
+                            <div id="summary-pack-name" style="font-weight: 800; font-size: 1.1rem; color: #fff;">پک فوق‌العاده من</div>
+                            <div id="summary-pack-desc" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">توضیحات پک</div>
+                        </div>
+                    </div>
+
+                    <div class="summary-spec-item">
+                        <span style="color: var(--text-secondary);">نسخه ماینکرفت هدف:</span>
+                        <span id="summary-pack-version" style="font-weight: 700; color: #fff;">Minecraft 1.21</span>
+                    </div>
+                    <div class="summary-spec-item">
+                        <span style="color: var(--text-secondary);">تعداد بافت‌های سفارشی شده:</span>
+                        <span id="summary-textures-count" style="font-weight: 700; color: var(--mc-emerald);">۰ بافت</span>
+                    </div>
+                    <div class="summary-spec-item">
+                        <span style="color: var(--text-secondary);">فرمت بسته خروجی:</span>
+                        <span style="font-weight: 700; color: #38bdf8;">فایل فشرده استاندارد (.zip)</span>
+                    </div>
+                    <div class="summary-spec-item">
+                        <span style="color: var(--text-secondary);">ساختار داخلی:</span>
+                        <span style="font-family: monospace; font-size: 0.8rem; color: #cbd5e1;">pack.mcmeta + assets/minecraft/textures/</span>
+                    </div>
+
+                    <!-- دکمه بزرگ دانلود -->
+                    <div style="margin-top: 2rem;">
+                        <button id="btn-export-pack-zip" class="btn-primary" style="width: 100%; justify-content: center; font-size: 1.1rem; padding: 1rem;">
+                            📥 دانلود ریدورس‌پک (.zip)
+                        </button>
+
+                        <!-- نوار پیشرفت دانلود -->
+                        <div id="export-progress-box" class="hidden" style="margin-top: 1rem;">
+                            <div class="progress-container">
+                                <div id="export-progress-bar" class="progress-bar-fill"></div>
+                            </div>
+                            <div id="export-progress-text" style="font-size: 0.8rem; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+                                در حال تولید فایل فشرده...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- لیست بافت‌های تغییر یافته -->
+                    <div style="margin-top: 1.5rem;">
+                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                            لیست فایل‌های بافت سفارشی در این پک:
+                        </div>
+                        <div id="summary-modified-list" style="max-height: 180px; overflow-y: auto;">
+                            <!-- آیتم‌ها -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- راهنمای نصب و راه‌اندازی در ماینکرفت -->
+                <div class="export-card">
+                    <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 1rem;">
+                        🚀 نحوه نصب و فعال‌سازی در ماینکرفت:
+                    </h3>
+
+                    <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem; line-height: 1.6;">
+                        پس از دانلود فایل <code style="color: #38bdf8;">.zip</code> مراحل ساده زیر را انجام دهید تا پک در بازی فعال شود:
+                    </p>
+
+                    <div class="install-guide-steps">
+                        <div class="guide-step">
+                            <div class="guide-step-num">۱</div>
+                            <div>
+                                <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">باز کردن پوشه ریدورس‌پک‌های ماینکرفت:</div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px;">
+                                    کلیدهای <kbd style="background: #333; padding: 2px 6px; border-radius: 4px;">Win + R</kbd> را بزنید و این عبارت را Paste کنید:
+                                </div>
+                                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                    <code class="code-box-inline">%appdata%\.minecraft\resourcepacks</code>
+                                    <button id="btn-copy-resource-path" class="btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;">
+                                        📋 کپی مسیر
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="guide-step">
+                            <div class="guide-step-num">۲</div>
+                            <div>
+                                <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">انتقال فایل ZIP:</div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                                    فایل فشرده دانلود شده را به همان پوشه باز شده منتقل کنید (نیازی به اکسترکت کردن نیست!).
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="guide-step">
+                            <div class="guide-step-num">۳</div>
+                            <div>
+                                <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">فعال‌سازی در بازی:</div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+                                    وارد ماینکرفت شوید، به مسیر <br />
+                                    <strong style="color: #fff;">Options ➔ Resource Packs</strong> رفته، فلش روی ریدورس‌پک جدید خود را بزنید تا به ستون سمت راست برود و سپس <strong style="color: var(--mc-emerald);">Done</strong> را بزنید!
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 2rem; background: #000; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem;">
+                        <div style="font-size: 0.85rem; color: #ffff55; font-weight: bold; margin-bottom: 4px;">
+                            ⭐ پشتیبانی کامل از تمام لانچرها:
+                        </div>
+                        <div style="font-size: 0.8rem; color: #94a3b8; line-height: 1.5;">
+                            این ریدورس‌پک روی نسخه اصلی ماینکرفت (Original Launcher)، تی‌لانچر (TLauncher)، پوجاو لانچر (PojavLauncher)، لونار (Lunar Client)، فدر (Feather Client) و بدراک (با کانورتر) قابل استفاده است.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-footer-actions">
+                <button class="btn-secondary btn-prev-step">
+                    ➡️ بازگشت به استودیو طراحی
+                </button>
+                <div></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- لود اسکریپت‌های برنامه به ترتیب -->
+    <script src="js/blocks-data.js"></script>
+    <script src="js/pixel-editor.js"></script>
+    <script src="js/image-converter.js"></script>
+    <script src="js/three-preview.js"></script>
+    <script src="js/pack-exporter.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
